@@ -30,7 +30,18 @@ jobs:
           echo "GeckoView version: $VER"
           echo "GECKO_VERSION=$VER" >> "$GITHUB_ENV"
 
+      - name: Prepare signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+        run: |
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/pocketfox.jks"
+          echo "KEYSTORE_PATH=$RUNNER_TEMP/pocketfox.jks" >> "$GITHUB_ENV"
+          echo "VERSION_CODE=${{ github.run_number }}" >> "$GITHUB_ENV"
+
       - name: Build debug APK
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
         run: |
           set +e
           gradle assembleDebug -PgeckoVersion="$GECKO_VERSION" --no-daemon > build.log 2>&1
