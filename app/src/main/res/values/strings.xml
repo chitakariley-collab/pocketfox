@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Pocketfox</string>
+    <string name="about_body">Pocketfox is an open source browser that aims to bring browser extensions to mobile.\n\nThis app was made by a 2-man team. If you encounter any bugs, please report them at supportpocketfox@gmail.com.\n\nIf you would like to support development, buy us a coffee.</string>
 </resources>

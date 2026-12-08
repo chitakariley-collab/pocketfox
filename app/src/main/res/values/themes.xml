@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Base.Theme.Pocketfox" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/pf_orange</item>
+        <item name="colorOnPrimary">@color/white</item>
+        <item name="colorPrimaryContainer">@color/pf_field</item>
+        <item name="colorOnPrimaryContainer">@color/pf_text</item>
+        <item name="colorSecondary">@color/pf_orange</item>
+        <item name="colorSurface">@color/pf_surface</item>
+        <item name="colorOnSurface">@color/pf_text</item>
+        <item name="colorSurfaceVariant">@color/pf_field</item>
+        <item name="colorOnSurfaceVariant">@color/pf_text2</item>
+        <item name="colorOutline">@color/pf_divider</item>
+        <item name="android:colorBackground">@color/pf_bg</item>
+        <item name="android:windowBackground">@color/pf_bg</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">@bool/light_bars</item>
+    </style>
+    <style name="Theme.Pocketfox" parent="Base.Theme.Pocketfox" />
+</resources>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="white">#FFFFFF</color>
+    <color name="pf_orange">#FF7A1A</color>
+    <color name="pf_bg">#F5F6FB</color>
+    <color name="pf_surface">#FFFFFF</color>
+    <color name="pf_field">#E8EBF5</color>
+    <color name="pf_text">#12183A</color>
+    <color name="pf_text2">#5B6385</color>
+    <color name="pf_divider">#DADEEC</color>
+    <color name="pf_icon_bg">#031640</color>
+</resources>

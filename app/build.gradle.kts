@@ -27,4 +27,6 @@ android {
 
 dependencies {
     implementation("org.mozilla.geckoview:geckoview-arm64-v8a:$geckoVersion")
+    implementation("androidx.appcompat:appcompat:1.7.0")
+    implementation("com.google.android.material:material:1.12.0")
 }

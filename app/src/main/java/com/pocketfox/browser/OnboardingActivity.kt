@@ -1,0 +1,87 @@
+package com.pocketfox.browser
+
+import android.content.Intent
+import android.os.Bundle
+import android.view.View
+import android.widget.RadioGroup
+import android.widget.TextView
+import androidx.appcompat.app.AppCompatActivity
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+
+class OnboardingActivity : AppCompatActivity() {
+
+    private var step = 0
+    private lateinit var steps: List<View>
+    private lateinit var prev: View
+    private lateinit var next: TextView
+    private lateinit var label: TextView
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_onboarding)
+        step = savedInstanceState?.getInt("step") ?: 0
+
+        steps = listOf(R.id.step0, R.id.step1, R.id.step2).map { findViewById<View>(it) }
+        prev = findViewById(R.id.btnPrev)
+        next = findViewById(R.id.btnNext)
+        label = findViewById(R.id.stepLabel)
+
+        findViewById<TextView>(R.id.aboutHeading).text = "Welcome to Pocketfox"
+        Links.bindAbout(this, steps[0])
+
+        prev.setOnClickListener { if (step > 0) show(step - 1) }
+        next.setOnClickListener { if (step < steps.size - 1) show(step + 1) else finishOnboarding() }
+
+        findViewById<View>(R.id.btnSync).setOnClickListener { comingSoon() }
+        findViewById<View>(R.id.btnEmail).setOnClickListener { comingSoon() }
+        findViewById<View>(R.id.btnFresh).setOnClickListener { show(2) }
+
+        val group = findViewById<RadioGroup>(R.id.themeGroup)
+        group.check(
+            when (Prefs.theme(this)) {
+                "light" -> R.id.themeLight
+                "dark" -> R.id.themeDark
+                else -> R.id.themeSystem
+            }
+        )
+        group.setOnCheckedChangeListener { _, id ->
+            val t = when (id) {
+                R.id.themeLight -> "light"
+                R.id.themeDark -> "dark"
+                else -> "system"
+            }
+            if (t != Prefs.theme(this)) {
+                Prefs.setTheme(this, t)
+                Prefs.applyTheme(this) // recreates this screen; the step is restored
+            }
+        }
+        show(step)
+    }
+
+    private fun comingSoon() {
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Coming soon")
+            .setMessage("Syncing with another browser and signing in with email aren't available yet. They're planned for a future update.")
+            .setPositiveButton("OK") { _, _ -> show(2) }
+            .show()
+    }
+
+    private fun show(i: Int) {
+        step = i
+        steps.forEachIndexed { idx, v -> v.visibility = if (idx == i) View.VISIBLE else View.GONE }
+        prev.visibility = if (i == 0) View.INVISIBLE else View.VISIBLE
+        next.text = if (i == steps.size - 1) "Get started" else "Next"
+        label.text = "${i + 1} / ${steps.size}"
+    }
+
+    private fun finishOnboarding() {
+        Prefs.setOnboarded(this, true)
+        startActivity(Intent(this, MainActivity::class.java))
+        finish()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putInt("step", step)
+    }
+}

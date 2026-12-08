@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="pf_bg">#0A1330</color>
+    <color name="pf_surface">#101C45</color>
+    <color name="pf_field">#1A2A5E</color>
+    <color name="pf_text">#F2F4FF</color>
+    <color name="pf_text2">#A3ADD6</color>
+    <color name="pf_divider">#24346B</color>
+</resources>
