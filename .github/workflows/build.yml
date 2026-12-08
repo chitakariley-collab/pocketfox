@@ -31,7 +31,16 @@ jobs:
           echo "GECKO_VERSION=$VER" >> "$GITHUB_ENV"
 
       - name: Build debug APK
-        run: gradle assembleDebug -PgeckoVersion="$GECKO_VERSION" --no-daemon
+        run: |
+          set +e
+          gradle assembleDebug -PgeckoVersion="$GECKO_VERSION" --no-daemon > build.log 2>&1
+          CODE=$?
+          tail -n 40 build.log
+          if [ $CODE -ne 0 ]; then
+            MSG=$(grep -A14 -E "What went wrong|error:|e: " build.log | head -40 | sed ':a;N;$!ba;s/\n/%0A/g')
+            echo "::error title=Gradle failure::$MSG"
+          fi
+          exit $CODE
 
       - uses: actions/upload-artifact@v4
         with:
