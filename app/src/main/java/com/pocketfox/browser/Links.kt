@@ -10,8 +10,7 @@ import android.widget.Toast
 object Links {
     const val SUPPORT_EMAIL = "supportpocketfox@gmail.com"
 
-    // TODO: replace with the real Buy Me a Coffee page
-    const val COFFEE_URL = "https://www.buymeacoffee.com/"
+    const val COFFEE_URL = "https://buymeacoffee.com/pocketfox?new=1"
 
     fun email(a: Activity) {
         val i = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$SUPPORT_EMAIL"))
