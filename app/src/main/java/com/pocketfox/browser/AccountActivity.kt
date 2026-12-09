@@ -1,6 +1,17 @@
 package com.pocketfox.browser
 
 import android.os.Bundle
+import android.os.CancellationSignal
+import android.text.InputType
+import androidx.core.content.ContextCompat
+import androidx.credentials.CredentialManager
+import androidx.credentials.CredentialManagerCallback
+import androidx.credentials.CustomCredential
+import androidx.credentials.GetCredentialRequest
+import androidx.credentials.GetCredentialResponse
+import androidx.credentials.exceptions.GetCredentialException
+import com.google.android.libraries.identity.googleid.GetGoogleIdOption
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import android.text.format.DateUtils
 import android.view.View
 import android.widget.EditText
@@ -31,9 +42,10 @@ class AccountActivity : AppCompatActivity() {
         status = findViewById(R.id.status)
         busy = findViewById(R.id.busy)
         buttons = listOf(
-            R.id.btnSignIn, R.id.btnCreate, R.id.btnForgot, R.id.btnSyncNow, R.id.btnSignOut
+            R.id.btnGoogle, R.id.btnSignIn, R.id.btnCreate, R.id.btnForgot, R.id.btnSyncNow, R.id.btnSignOut
         ).map { findViewById<View>(it) }
 
+        findViewById<View>(R.id.btnGoogle).setOnClickListener { googleSignIn() }
         findViewById<View>(R.id.btnSignIn).setOnClickListener { submit(false) }
         findViewById<View>(R.id.btnCreate).setOnClickListener { submit(true) }
         findViewById<View>(R.id.btnForgot).setOnClickListener {
@@ -90,7 +102,11 @@ class AccountActivity : AppCompatActivity() {
             return
         }
         setBusy(true)
-        SyncManager.signIn(this, e, p, create) { r ->
+        SyncManager.signIn(this, e, p, create) { r -> afterSignIn(r) }
+    }
+
+    private fun afterSignIn(r: SyncManager.Result) {
+        run {
             setBusy(false)
             if (r.needsReset) {
                 MaterialAlertDialogBuilder(this)
@@ -117,5 +133,75 @@ class AccountActivity : AppCompatActivity() {
                 }
             }
         }
+    }
+
+    // ---------------------------------------------------------------- Google
+
+    private fun googleSignIn() {
+        val webId = BuildConfig.GOOGLE_WEB_CLIENT_ID
+        if (webId.isEmpty()) {
+            status.text = "Google sign-in isn't set up in this build yet."
+            return
+        }
+        val option = GetGoogleIdOption.Builder()
+            .setFilterByAuthorizedAccounts(false)
+            .setServerClientId(webId)
+            .build()
+        val request = GetCredentialRequest.Builder().addCredentialOption(option).build()
+        setBusy(true)
+        CredentialManager.create(this).getCredentialAsync(
+            this, request, CancellationSignal(), ContextCompat.getMainExecutor(this),
+            object : CredentialManagerCallback<GetCredentialResponse, GetCredentialException> {
+                override fun onResult(result: GetCredentialResponse) {
+                    setBusy(false)
+                    val cred = result.credential
+                    val idToken = try {
+                        if (cred is CustomCredential &&
+                            cred.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
+                        ) GoogleIdTokenCredential.createFrom(cred.data).idToken else null
+                    } catch (e: Exception) {
+                        null
+                    }
+                    if (idToken == null) status.text = "Google sign-in didn't return an account."
+                    else askPassphrase(idToken)
+                }
+
+                override fun onError(e: GetCredentialException) {
+                    setBusy(false)
+                    status.text = "Google sign-in failed: ${e.message ?: e.type}"
+                }
+            }
+        )
+    }
+
+    private fun askPassphrase(idToken: String) {
+        val input = EditText(this).apply {
+            hint = "Sync passphrase"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+            setSingleLine()
+        }
+        val box = android.widget.FrameLayout(this).apply {
+            setPadding(dp(24), dp(8), dp(24), 0)
+            addView(input)
+        }
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Sync passphrase")
+            .setMessage(
+                "This passphrase scrambles your saved passwords so only you can read them. " +
+                    "Pick one now, and enter the same one on your other devices. " +
+                    "If you forget it, your synced passwords can't be recovered."
+            )
+            .setView(box)
+            .setPositiveButton("Continue") { _, _ ->
+                val pass = input.text.toString()
+                if (pass.length < 6) {
+                    status.text = "The passphrase must be at least 6 characters."
+                } else {
+                    setBusy(true)
+                    SyncManager.signInWithGoogle(this, idToken, pass) { r -> afterSignIn(r) }
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 }

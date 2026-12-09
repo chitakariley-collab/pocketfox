@@ -55,33 +55,51 @@ object SyncManager {
                 if (create) "accounts:signUp" else "accounts:signInWithPassword",
                 JSONObject().put("email", email).put("password", password).put("returnSecureToken", true)
             )
-            val token = r.getString("idToken")
-            val refresh = r.getString("refreshToken")
-            val uid = r.getString("localId")
-            val expiry = System.currentTimeMillis() + r.getString("expiresIn").toLong() * 1000
-            val remote = fetchRemote(token, uid)
-            if (remote == null) {
-                val salt = newSalt()
-                val key = derive(password, salt)
-                persist(c, email, uid, refresh, key, salt, token, expiry)
-                syncWith(c, token, uid, key, salt)
-                Result(true, "Signed in and synced.")
-            } else {
-                val key = derive(password, remote.salt)
-                if (open(key, remote.data) == null) {
-                    pending = Pending(uid, refresh, email, password, token, expiry)
-                    Result(
-                        false,
-                        "The passwords saved in your cloud were encrypted with a different password.",
-                        needsReset = true
-                    )
-                } else {
-                    persist(c, email, uid, refresh, key, remote.salt, token, expiry)
-                    syncWith(c, token, uid, key, remote.salt)
-                    Result(true, "Signed in and synced.")
-                }
-            }
+            finishSignIn(c, email, password, r)
         }
+    }
+
+    /** Google sign-in: [secret] is the sync passphrase that protects the saved passwords. */
+    fun signInWithGoogle(c: Context, googleIdToken: String, passphrase: String, cb: (Result) -> Unit) {
+        background(cb) {
+            val r = authCall(
+                "accounts:signInWithIdp",
+                JSONObject()
+                    .put("postBody", "id_token=" + URLEncoder.encode(googleIdToken, "UTF-8") + "&providerId=google.com")
+                    .put("requestUri", "http://localhost")
+                    .put("returnIdpCredential", true)
+                    .put("returnSecureToken", true)
+            )
+            finishSignIn(c, r.optString("email", "Google account"), passphrase, r)
+        }
+    }
+
+    /** [secret] is the account password (email sign-in) or the sync passphrase (Google sign-in). */
+    private fun finishSignIn(c: Context, email: String, secret: String, r: JSONObject): Result {
+        val token = r.getString("idToken")
+        val refresh = r.getString("refreshToken")
+        val uid = r.getString("localId")
+        val expiry = System.currentTimeMillis() + r.getString("expiresIn").toLong() * 1000
+        val remote = fetchRemote(token, uid)
+        if (remote == null) {
+            val salt = newSalt()
+            val key = derive(secret, salt)
+            persist(c, email, uid, refresh, key, salt, token, expiry)
+            syncWith(c, token, uid, key, salt)
+            return Result(true, "Signed in and synced.")
+        }
+        val key = derive(secret, remote.salt)
+        if (open(key, remote.data) == null) {
+            pending = Pending(uid, refresh, email, secret, token, expiry)
+            return Result(
+                false,
+                "The passwords saved in your cloud were encrypted with a different password or passphrase.",
+                needsReset = true
+            )
+        }
+        persist(c, email, uid, refresh, key, remote.salt, token, expiry)
+        syncWith(c, token, uid, key, remote.salt)
+        return Result(true, "Signed in and synced.")
     }
 
     /** Replaces the cloud copy with this phone's passwords (after a key mismatch). */
@@ -305,7 +323,7 @@ object SyncManager {
                 "Firestore refused access. Create the database and publish the rules."
             c == "NO_DATABASE" -> "The Firestore database hasn't been created yet."
             c == "BAD_KEY" ->
-                "Your cloud passwords were encrypted with a different password. Sign out and sign in again."
+                "Your cloud passwords were encrypted with a different password. Sign out and sign in again with the same password or passphrase."
             c == "SESSION" || c.contains("TOKEN", ignoreCase = true) -> "Your session expired. Please sign in again."
             c.contains("API key", ignoreCase = true) || c.startsWith("API_KEY") -> "Firebase rejected the API key."
             else -> "Sync failed (${c.take(80)})."

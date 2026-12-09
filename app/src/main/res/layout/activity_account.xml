@@ -40,15 +40,32 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
                     android:lineSpacingMultiplier="1.15"
-                    android:text="Create a free account to keep your saved passwords on all your devices. They are encrypted on your phone before they are uploaded."
+                    android:text="Sign in to keep your saved passwords on all your devices. They are encrypted on your phone before they are uploaded."
                     android:textColor="?attr/colorOnSurfaceVariant"
                     android:textSize="16sp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnGoogle"
+                    android:layout_width="match_parent"
+                    android:layout_height="56dp"
+                    android:layout_marginTop="24dp"
+                    android:text="Continue with Google"
+                    android:textSize="16sp" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="20dp"
+                    android:gravity="center"
+                    android:text="or use an email and password"
+                    android:textColor="?attr/colorOnSurfaceVariant"
+                    android:textSize="14sp" />
 
                 <EditText
                     android:id="@+id/inputEmail"
                     android:layout_width="match_parent"
                     android:layout_height="56dp"
-                    android:layout_marginTop="24dp"
+                    android:layout_marginTop="12dp"
                     android:background="@drawable/bg_pill"
                     android:hint="Email"
                     android:importantForAutofill="no"
