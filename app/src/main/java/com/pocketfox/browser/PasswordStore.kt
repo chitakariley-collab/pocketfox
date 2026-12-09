@@ -13,10 +13,20 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
-data class Login(val id: String, val site: String, val user: String, val password: String) {
+/** A deleted login is kept as a tombstone (deleted = true) so deletes can sync too. */
+data class Login(
+    val id: String,
+    val site: String,
+    val user: String,
+    val password: String,
+    val updated: Long = 0L,
+    val deleted: Boolean = false
+) {
+    fun tombstone() = Login(id, "", "", "", System.currentTimeMillis(), true)
+
     companion object {
         fun create(site: String, user: String, password: String) =
-            Login(UUID.randomUUID().toString(), site, user, password)
+            Login(UUID.randomUUID().toString(), site, user, password, System.currentTimeMillis())
     }
 }
 
@@ -42,35 +52,60 @@ object PasswordStore {
         return gen.generateKey()
     }
 
-    fun load(c: Context): MutableList<Login> {
+    /** Encrypts bytes with the Keystore key; returns base64(iv + ciphertext). */
+    fun wrap(bytes: ByteArray): String {
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.ENCRYPT_MODE, key())
+        return Base64.encodeToString(cipher.iv + cipher.doFinal(bytes), Base64.NO_WRAP)
+    }
+
+    fun unwrap(stored: String): ByteArray? = try {
+        val raw = Base64.decode(stored, Base64.NO_WRAP)
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, raw.copyOfRange(0, 12)))
+        cipher.doFinal(raw, 12, raw.size - 12)
+    } catch (e: Exception) {
+        null
+    }
+
+    fun toJson(items: List<Login>): String {
+        val arr = JSONArray()
+        items.forEach {
+            arr.put(
+                JSONObject().put("id", it.id).put("site", it.site).put("user", it.user)
+                    .put("password", it.password).put("updated", it.updated).put("deleted", it.deleted)
+            )
+        }
+        return arr.toString()
+    }
+
+    fun fromJson(json: String): MutableList<Login> {
+        val arr = JSONArray(json)
+        return MutableList(arr.length()) {
+            val o = arr.getJSONObject(it)
+            Login(
+                o.getString("id"), o.optString("site"), o.optString("user"), o.optString("password"),
+                o.optLong("updated", 0L), o.optBoolean("deleted", false)
+            )
+        }
+    }
+
+    /** Everything, including deleted tombstones (used for syncing). */
+    fun loadAll(c: Context): MutableList<Login> {
         val stored = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null)
             ?: return mutableListOf()
+        val plain = unwrap(stored) ?: return mutableListOf()
         return try {
-            val raw = Base64.decode(stored, Base64.NO_WRAP)
-            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-            cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, raw.copyOfRange(0, 12)))
-            val arr = JSONArray(String(cipher.doFinal(raw, 12, raw.size - 12), Charsets.UTF_8))
-            MutableList(arr.length()) {
-                val o = arr.getJSONObject(it)
-                Login(o.getString("id"), o.getString("site"), o.getString("user"), o.getString("password"))
-            }
+            fromJson(String(plain, Charsets.UTF_8))
         } catch (e: Exception) {
             mutableListOf()
         }
     }
 
+    fun load(c: Context): MutableList<Login> = loadAll(c).filter { !it.deleted }.toMutableList()
+
     fun save(c: Context, items: List<Login>) {
-        val arr = JSONArray()
-        items.forEach {
-            arr.put(
-                JSONObject().put("id", it.id).put("site", it.site)
-                    .put("user", it.user).put("password", it.password)
-            )
-        }
-        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(Cipher.ENCRYPT_MODE, key())
-        val out = cipher.iv + cipher.doFinal(arr.toString().toByteArray(Charsets.UTF_8))
         c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-            .putString(KEY, Base64.encodeToString(out, Base64.NO_WRAP)).apply()
+            .putString(KEY, wrap(toJson(items).toByteArray(Charsets.UTF_8))).apply()
     }
 }

@@ -26,6 +26,9 @@ class SettingsActivity : AppCompatActivity() {
                 }
                 .show()
         }
+        findViewById<android.view.View>(R.id.rowSync).setOnClickListener {
+            startActivity(Intent(this, AccountActivity::class.java))
+        }
         findViewById<android.view.View>(R.id.rowPasswords).setOnClickListener {
             startActivity(Intent(this, PasswordsActivity::class.java))
         }
@@ -33,5 +36,11 @@ class SettingsActivity : AppCompatActivity() {
             startActivity(Intent(this, AboutActivity::class.java))
         }
         findViewById<android.view.View>(R.id.rowReport).setOnClickListener { Links.email(this) }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        findViewById<TextView>(R.id.syncSummary).text =
+            if (SyncManager.isSignedIn(this)) SyncManager.email(this) else "Not signed in"
     }
 }

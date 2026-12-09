@@ -15,9 +15,13 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = System.getenv("VERSION_CODE")?.toIntOrNull() ?: 1
-        versionName = "0.1.0"
+        versionName = "0.2.0"
+        buildConfigField("String", "FIREBASE_API_KEY", "\"${System.getenv("FIREBASE_API_KEY") ?: ""}\"")
+        buildConfigField("String", "FIREBASE_PROJECT_ID", "\"${System.getenv("FIREBASE_PROJECT_ID") ?: ""}\"")
         ndk { abiFilters += listOf("arm64-v8a") }
     }
+
+    buildFeatures { buildConfig = true }
 
     signingConfigs {
         val ksPath = System.getenv("KEYSTORE_PATH")

@@ -22,7 +22,7 @@ class PasswordsActivity : AppCompatActivity() {
     private lateinit var list: LinearLayout
     private lateinit var empty: TextView
     private lateinit var content: View
-    private var items = mutableListOf<Login>()
+    private var all = mutableListOf<Login>()
     private var authenticating = false
     private var unlocked = false
 
@@ -69,13 +69,29 @@ class PasswordsActivity : AppCompatActivity() {
         unlocked = true
         content.visibility = View.VISIBLE
         refresh()
+        autoSync(true)
     }
 
     private fun refresh() {
-        items = PasswordStore.load(this)
+        all = PasswordStore.loadAll(this)
+        val visible = all.filter { !it.deleted }
         list.removeAllViews()
-        empty.visibility = if (items.isEmpty()) View.VISIBLE else View.GONE
-        items.sortedBy { it.site.lowercase() }.forEach { login -> list.addView(row(login)) }
+        empty.visibility = if (visible.isEmpty()) View.VISIBLE else View.GONE
+        visible.sortedBy { it.site.lowercase() }.forEach { login -> list.addView(row(login)) }
+    }
+
+    /** Pushes/pulls changes when signed in to a sync account. */
+    private fun autoSync(showSuccess: Boolean) {
+        if (!SyncManager.isSignedIn(this)) return
+        SyncManager.syncNow(this) { r ->
+            if (isFinishing || isDestroyed) return@syncNow
+            if (r.ok) {
+                refresh()
+                if (showSuccess) Toast.makeText(this, "Synced", Toast.LENGTH_SHORT).show()
+            } else {
+                Toast.makeText(this, r.message, Toast.LENGTH_LONG).show()
+            }
+        }
     }
 
     private fun row(login: Login): View {
@@ -126,9 +142,10 @@ class PasswordsActivity : AppCompatActivity() {
                         .setTitle("Delete login?")
                         .setMessage("This removes the saved login for ${login.site}.")
                         .setPositiveButton("Delete") { _, _ ->
-                            items.removeAll { it.id == login.id }
-                            PasswordStore.save(this, items)
+                            all = all.map { if (it.id == login.id) it.tombstone() else it }.toMutableList()
+                            PasswordStore.save(this, all)
                             refresh()
+                            autoSync(false)
                         }
                         .setNegativeButton("Cancel", null)
                         .show()
@@ -175,9 +192,10 @@ class PasswordsActivity : AppCompatActivity() {
                 if (s.isEmpty() || p.isEmpty()) {
                     Toast.makeText(this, "Website and password are required", Toast.LENGTH_SHORT).show()
                 } else {
-                    items.add(Login.create(s, user.text.toString().trim(), p))
-                    PasswordStore.save(this, items)
+                    all.add(Login.create(s, user.text.toString().trim(), p))
+                    PasswordStore.save(this, all)
                     refresh()
+                    autoSync(false)
                 }
             }
             .setNegativeButton("Cancel", null)

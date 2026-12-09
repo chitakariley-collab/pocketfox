@@ -5,12 +5,14 @@ import android.os.Bundle
 import android.view.View
 import android.widget.RadioGroup
 import android.widget.TextView
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
 class OnboardingActivity : AppCompatActivity() {
 
     private var step = 0
+    private val account = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { show(2) }
     private lateinit var steps: List<View>
     private lateinit var prev: View
     private lateinit var next: TextView
@@ -33,7 +35,9 @@ class OnboardingActivity : AppCompatActivity() {
         next.setOnClickListener { if (step < steps.size - 1) show(step + 1) else finishOnboarding() }
 
         findViewById<View>(R.id.btnSync).setOnClickListener { comingSoon() }
-        findViewById<View>(R.id.btnEmail).setOnClickListener { comingSoon() }
+        findViewById<View>(R.id.btnEmail).setOnClickListener {
+            account.launch(Intent(this, AccountActivity::class.java))
+        }
         findViewById<View>(R.id.btnFresh).setOnClickListener { show(2) }
 
         val group = findViewById<RadioGroup>(R.id.themeGroup)
@@ -61,8 +65,8 @@ class OnboardingActivity : AppCompatActivity() {
     private fun comingSoon() {
         MaterialAlertDialogBuilder(this)
             .setTitle("Coming soon")
-            .setMessage("Syncing with another browser and signing in with email aren't available yet. They're planned for a future update.")
-            .setPositiveButton("OK") { _, _ -> show(2) }
+            .setMessage("Importing from another browser isn't available yet. It's planned for a future update. You can still sign in with email to sync between Pocketfox devices.")
+            .setPositiveButton("OK", null)
             .show()
     }
 
