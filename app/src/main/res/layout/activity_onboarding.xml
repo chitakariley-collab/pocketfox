@@ -58,7 +58,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="56dp"
                     android:layout_marginTop="32dp"
-                    android:text="Sync with my old browser"
+                    android:text="Import from my old browser"
                     android:textSize="16sp" />
 
                 <com.google.android.material.button.MaterialButton

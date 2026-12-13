@@ -64,9 +64,16 @@ class OnboardingActivity : AppCompatActivity() {
 
     private fun comingSoon() {
         MaterialAlertDialogBuilder(this)
-            .setTitle("Coming soon")
-            .setMessage("Importing from another browser isn't available yet. It's planned for a future update. You can still sign in with email to sync between Pocketfox devices.")
-            .setPositiveButton("OK", null)
+            .setTitle("Import from your old browser")
+            .setMessage(
+                "1. In Chrome or Firefox, export your passwords to a CSV file. In Chrome: Settings > Password Manager > gear icon > Export passwords.\n\n" +
+                    "2. Open Pocketfox's Password manager and tap \"Import from Chrome or Firefox (CSV)\".\n\n" +
+                    "You can also do this later from Settings."
+            )
+            .setPositiveButton("Open password manager") { _, _ ->
+                startActivity(Intent(this, PasswordsActivity::class.java))
+            }
+            .setNegativeButton("Later", null)
             .show()
     }
 

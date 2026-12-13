@@ -3,7 +3,12 @@ package com.pocketfox.browser
 import android.app.KeyguardManager
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
+import android.net.Uri
+import android.provider.DocumentsContract
+import androidx.activity.result.contract.ActivityResultContracts
+import com.google.android.material.button.MaterialButton
 import android.os.Bundle
 import android.os.PersistableBundle
 import android.text.InputType
@@ -25,6 +30,18 @@ class PasswordsActivity : AppCompatActivity() {
     private var all = mutableListOf<Login>()
     private var authenticating = false
     private var unlocked = false
+    private var picking = false
+
+    /** File picker that also asks for write access, so the CSV can be deleted after importing. */
+    private val picker = registerForActivityResult(object : ActivityResultContracts.OpenDocument() {
+        override fun createIntent(context: Context, input: Array<String>): Intent =
+            super.createIntent(context, input).addFlags(
+                Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+            )
+    }) { uri ->
+        picking = false
+        if (uri != null) importCsv(uri)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -76,6 +93,18 @@ class PasswordsActivity : AppCompatActivity() {
         all = PasswordStore.loadAll(this)
         val visible = all.filter { !it.deleted }
         list.removeAllViews()
+        list.addView(
+            MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+                text = "Import from Chrome or Firefox (CSV)"
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, dp(52)
+                ).apply { bottomMargin = dp(12) }
+                setOnClickListener {
+                    picking = true
+                    picker.launch(arrayOf("*/*"))
+                }
+            }
+        )
         empty.visibility = if (visible.isEmpty()) View.VISIBLE else View.GONE
         visible.sortedBy { it.site.lowercase() }.forEach { login -> list.addView(row(login)) }
     }
@@ -154,6 +183,64 @@ class PasswordsActivity : AppCompatActivity() {
             .show()
     }
 
+    private fun importCsv(uri: Uri) {
+        val text = try {
+            contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+        } catch (e: Exception) {
+            null
+        }
+        if (text == null) {
+            Toast.makeText(this, "Couldn't read that file", Toast.LENGTH_LONG).show()
+            return
+        }
+        val rows = CsvImport.parse(text)
+        if (rows.isEmpty()) {
+            MaterialAlertDialogBuilder(this)
+                .setTitle("No logins found")
+                .setMessage("That file doesn't look like a password export. It needs a password column and a url or name column.")
+                .setPositiveButton("OK", null)
+                .show()
+            return
+        }
+        fun key(site: String, user: String) = site.lowercase() + "|" + user.lowercase()
+        val existing = all.filter { !it.deleted }.map { key(it.site, it.user) }.toHashSet()
+        var added = 0
+        var skipped = 0
+        for (r in rows) {
+            val k = key(r.site, r.user)
+            if (k in existing) {
+                skipped++
+            } else {
+                all.add(Login.create(r.site, r.user, r.password))
+                existing.add(k)
+                added++
+            }
+        }
+        PasswordStore.save(this, all)
+        refresh()
+        autoSync(false)
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Imported $added logins")
+            .setMessage(
+                (if (skipped > 0) "$skipped duplicates were skipped.\n\n" else "") +
+                    "The CSV file holds your passwords in plain text. Delete it now?"
+            )
+            .setPositiveButton("Delete file") { _, _ ->
+                val ok = try {
+                    DocumentsContract.deleteDocument(contentResolver, uri)
+                } catch (e: Exception) {
+                    false
+                }
+                Toast.makeText(
+                    this,
+                    if (ok) "File deleted" else "Couldn't delete it. Remove it from your Downloads folder.",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+            .setNegativeButton("Keep", null)
+            .show()
+    }
+
     private fun copy(label: String, value: String, sensitive: Boolean) {
         val cm = getSystemService(ClipboardManager::class.java)
         val clip = ClipData.newPlainText(label, value)
@@ -210,6 +297,6 @@ class PasswordsActivity : AppCompatActivity() {
     override fun onStop() {
         super.onStop()
         // Lock again whenever the user leaves the screen
-        if (!isChangingConfigurations && !authenticating) finish()
+        if (!isChangingConfigurations && !authenticating && !picking) finish()
     }
 }
