@@ -37,6 +37,9 @@ class SettingsActivity : AppCompatActivity() {
         findViewById<android.view.View>(R.id.rowPasswords).setOnClickListener {
             startActivity(Intent(this, PasswordsActivity::class.java))
         }
+        findViewById<android.view.View>(R.id.rowWhatsNew).setOnClickListener {
+            startActivity(Intent(this, WhatsNewActivity::class.java))
+        }
         findViewById<android.view.View>(R.id.rowAbout).setOnClickListener {
             startActivity(Intent(this, AboutActivity::class.java))
         }

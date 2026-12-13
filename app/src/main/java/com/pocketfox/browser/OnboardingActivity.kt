@@ -87,6 +87,7 @@ class OnboardingActivity : AppCompatActivity() {
 
     private fun finishOnboarding() {
         Prefs.setOnboarded(this, true)
+        Prefs.setLastSeenVersion(this, Prefs.versionName(this))
         startActivity(Intent(this, MainActivity::class.java))
         finish()
     }

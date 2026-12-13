@@ -67,6 +67,9 @@ class MainActivity : AppCompatActivity() {
             return
         }
         setContentView(R.layout.activity_main)
+        if (savedInstanceState == null && Prefs.lastSeenVersion(this) != Prefs.versionName(this)) {
+            startActivity(Intent(this, WhatsNewActivity::class.java))
+        }
 
         geckoView = findViewById(R.id.geckoview)
         urlBar = findViewById(R.id.urlBar)

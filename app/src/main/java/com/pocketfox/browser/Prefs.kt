@@ -10,6 +10,16 @@ object Prefs {
     fun onboarded(c: Context) = sp(c).getBoolean("onboarded", false)
     fun setOnboarded(c: Context, v: Boolean) = sp(c).edit().putBoolean("onboarded", v).apply()
 
+    fun versionName(c: Context): String = try {
+        c.packageManager.getPackageInfo(c.packageName, 0).versionName ?: ""
+    } catch (e: Exception) {
+        ""
+    }
+
+    /** The app version whose "What's new" page the user has already been shown. */
+    fun lastSeenVersion(c: Context): String = sp(c).getString("whats_new_seen", "") ?: ""
+    fun setLastSeenVersion(c: Context, v: String) = sp(c).edit().putString("whats_new_seen", v).apply()
+
     /** "system", "light" or "dark" */
     fun theme(c: Context): String = sp(c).getString("theme", "system") ?: "system"
     fun setTheme(c: Context, t: String) = sp(c).edit().putString("theme", t).apply()
