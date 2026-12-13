@@ -16,6 +16,7 @@
         android:paddingBottom="8dp">
 
         <LinearLayout
+            android:id="@+id/addressPill"
             android:layout_width="0dp"
             android:layout_height="48dp"
             android:layout_weight="1"
@@ -131,13 +132,13 @@
             app:tint="?attr/colorOnSurface" />
 
         <ImageButton
-            android:id="@+id/btnSettings"
+            android:id="@+id/btnMenu"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Settings"
-            android:src="@drawable/ic_settings"
+            android:contentDescription="Menu"
+            android:src="@drawable/ic_more"
             app:tint="?attr/colorOnSurface" />
     </LinearLayout>
 </LinearLayout>

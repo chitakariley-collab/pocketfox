@@ -29,6 +29,7 @@
         <activity android:name=".PasswordsActivity" android:exported="false" />
         <activity android:name=".AboutActivity" android:exported="false" />
         <activity android:name=".AccountActivity" android:exported="false" />
+        <activity android:name=".HistoryActivity" android:exported="false" />
         <activity
             android:name=".EggActivity"
             android:configChanges="orientation|screenSize|keyboardHidden"
