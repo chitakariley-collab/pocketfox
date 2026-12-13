@@ -5,6 +5,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -67,3 +70,14 @@ jobs:
         with:
           name: pocketfox-debug-apk
           path: app/build/outputs/apk/debug/*.apk
+
+      - name: Publish APK to Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/debug/*.apk pocketfox.apk
+          gh release delete latest --cleanup-tag -y || true
+          gh release create latest pocketfox.apk \
+            --title "Pocketfox (build ${{ github.run_number }})" \
+            --notes "Latest build. Install it over your current version." \
+            --target "${{ github.sha }}"
